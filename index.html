@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>LarEstate Pro — Offline Real Estate, Accounting &amp; Reports</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --primary-light: #ccfbf1;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --warning: #d97706;
+    --warning-bg: #fef3c7;
+    --success: #16a34a;
+    --success-bg: #dcfce7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+  /* Sticky Top Header */
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 13px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    gap: 10px;
+  }
+  .brand h1 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.3px; }
+  .brand p { font-size: 0.72rem; opacity: 0.88; }
+  .license-badge {
+    font-size: 0.72rem;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.35);
+    white-space: nowrap;
+  }
+  .license-badge:hover { background: rgba(255,255,255,0.28); }
+  .license-badge.expired { background: var(--danger); border-color: #fff; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+  /* Navigation Bar */
+  nav {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    overflow-x: auto;
+    position: sticky;
+    top: 56px;
+    z-index: 90;
+  }
+  nav button {
+    flex: 1;
+    min-width: 78px;
+    padding: 10px 6px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); background: #f8fafc; }
+  nav button span.icon { font-size: 1.05rem; }
+
+  @media (max-width: 720px) {
+    nav {
+      position: fixed;
+      top: auto;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-top: 1px solid var(--border);
+      border-bottom: none;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    nav button.active { border-bottom: none; border-top: 3px solid var(--primary); }
+  }
+
+  .container { max-width: 1180px; margin: 16px auto; padding: 0 14px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Toast / Notice Banner (replaces native alert/confirm dialogs safely) */
+  #toastBanner {
+    position: fixed;
+    top: 68px;
+    right: 14px;
+    z-index: 1200;
+    max-width: 390px;
+    display: none;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 14px;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+    border-left: 4px solid var(--primary);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  #toastBanner.show { display: block; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .stat-card .label { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .stat-card .val { font-size: 1.28rem; font-weight: 800; margin-top: 4px; color: var(--text); }
+  .stat-card .sub { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 190px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.86rem;
+    background: #fff;
+  }
+  .btn {
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-sm { padding: 5px 8px; font-size: 0.74rem; border-radius: 6px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .card-title { font-size: 0.98rem; font-weight: 700; }
+
+  .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .item-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .item-title { font-weight: 700; font-size: 0.95rem; color: var(--text); }
+  .item-meta { font-size: 0.8rem; color: var(--muted); line-height: 1.48; }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-rent { background: #e0f2fe; color: #0369a1; }
+  .badge-sale { background: #f3e8ff; color: #7e22ce; }
+  .badge-overdue { background: var(--danger-bg); color: var(--danger); }
+  .badge-due { background: var(--warning-bg); color: var(--warning); }
+  .badge-paid, .badge-in { background: var(--success-bg); color: var(--success); }
+  .badge-out { background: var(--danger-bg); color: var(--danger); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 0.73rem; text-transform: uppercase; }
+
+  .pill-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pill {
+    padding: 7px 13px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.68);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    width: 100%;
+    max-width: 560px;
+    border-radius: 14px;
+    padding: 20px;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 35px rgba(0,0,0,0.22);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .modal-header h3 { font-size: 1.04rem; font-weight: 700; }
+  .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 0.85rem;
+  }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+
+  /* Official Receipt Paper Styling */
+  .receipt-paper {
+    border: 2px solid #0f172a;
+    border-radius: 8px;
+    padding: 18px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 0.86rem;
+  }
+  .receipt-paper .rcp-head { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
+  .receipt-paper .rcp-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f1f5f9; gap: 10px; }
+  .receipt-paper .rcp-total {
+    background: #f8fafc;
+    border: 1px solid #94a3b8;
+    padding: 11px;
+    margin: 12px 0;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  /* 30-Day Trial Expired Lock Screen */
+  #lockOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0f172a;
+    color: #fff;
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    overflow-y: auto;
+  }
+  #lockOverlay.active { display: flex; }
+  .lock-box {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 26px;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+  }
+  .machine-id-box {
+    background: #0f172a;
+    padding: 10px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 0.95rem;
+    color: #38bdf8;
+    margin: 12px 0;
+    border: 1px dashed #475569;
+    user-select: all;
+  }
+
+  .preview-helper {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #334155;
+    font-size: 0.76rem;
+    color: #94a3b8;
+  }
+
+  /* Print Rules for Receipts & Reports */
+  @media print {
+    body * { visibility: hidden; }
+    body.printing-receipt #receiptPrintArea,
+    body.printing-receipt #receiptPrintArea * { visibility: visible; }
+    body.printing-receipt #receiptPrintArea {
+      position: fixed; left: 0; top: 0; width: 100%; padding: 18px; background: #fff; z-index: 9999;
+    }
+    body.printing-report #reportPrintContainer,
+    body.printing-report #reportPrintContainer * { visibility: visible; }
+    body.printing-report #reportPrintContainer {
+      position: fixed; left: 0; top: 0; width: 100%; padding: 16px; background: #fff; z-index: 9999;
+    }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Toast Notification Banner -->
+<div id="toastBanner"></div>
+
+<!-- Sticky Top Header -->
+<header>
+  <div class="brand">
+    <h1 id="headerBrandName">LarEstate Pro</h1>
+    <p id="headerTagline">Offline Real Estate, Lands &amp; Tenancy Manager</p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <span id="licenseBadge" class="license-badge" onclick="openLicenseModal()">Checking License...</span>
+  </div>
+</header>
+
+<!-- Main Navigation Tabs -->
+<nav id="mainNav">
+  <button class="active" onclick="switchTab('dashboard', this)"><span class="icon">📊</span>Dashboard</button>
+  <button onclick="switchTab('properties', this)"><span class="icon">🏘️</span>Properties &amp; GIS</button>
+  <button onclick="switchTab('tenants', this)"><span class="icon">👥</span>Tenants</button>
+  <button onclick="switchTab('dues', this)"><span class="icon">🔔</span>Dues &amp; Alerts</button>
+  <button onclick="switchTab('sales', this)"><span class="icon">📜</span>Land Sales</button>
+  <button onclick="switchTab('accounts', this)"><span class="icon">📒</span>Receipt &amp; Payment</button>
+  <button onclick="switchTab('reports', this)"><span class="icon">📑</span>Reports</button>
+  <button onclick="switchTab('settings', this)"><span class="icon">⚙️</span>Settings</button>
+</nav>
+
+<div class="container">
+
+  <!-- 1. DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div class="stats-grid" id="dashboardStats"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚨 Priority Rent &amp; Dues Reminders (Overdue &amp; Next 30 Days)</div>
+        <button class="btn btn-primary btn-sm" onclick="switchTab('dues', document.querySelectorAll('#mainNav button')[3])">View All Dues</button>
+      </div>
+      <div id="dashboardReminders"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🧾 Recent Receipts &amp; Payment Vouchers</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="openAccountEntryModal('RECEIPT')">+ Issue Receipt</button>
+          <button class="btn btn-danger btn-sm" onclick="openAccountEntryModal('PAYMENT')">+ Record Payment Out</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Voucher ID</th><th>Date</th><th>Type</th><th>Party / Description</th><th>Channel</th><th>Amount (₦)</th><th>Receipt</th></tr></thead>
+          <tbody id="recentPaymentsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PROPERTIES & GIS -->
+  <div id="tab-properties" class="section">
+    <div class="toolbar">
+      <input type="text" class="search-box" id="propSearch" placeholder="Search property, landlord/owner name, address, or GIS..." oninput="renderProperties()">
+      <select id="propFilter" class="search-box" style="max-width:175px;" onchange="renderProperties()">
+        <option value="ALL">All Listings</option>
+        <option value="RENT">For Rent / Managed</option>
+        <option value="SALE">Land / House Sale</option>
+      </select>
+      <button class="btn btn-primary" onclick="openPropertyModal()">+ Add Property / Land</button>
+    </div>
+    <div class="grid-cards" id="propertiesGrid"></div>
+  </div>
+
+  <!-- 3. TENANTS -->
+  <div id="tab-tenants" class="section">
+    <div class="toolbar">
+      <input type="text" class="search-box" id="tenantSearch" placeholder="Search tenant name, phone, NIN, guarantor, or apartment..." oninput="renderTenants()">
+      <button class="btn btn-primary" onclick="openTenantModal()">+ Register Tenant</button>
+    </div>
+    <div class="grid-cards" id="tenantsGrid"></div>
+  </div>
+
+  <!-- 4. DUES & REMINDERS -->
+  <div id="tab-dues" class="section">
+    <div class="toolbar">
+      <input type="text" class="search-box" id="duesSearch" placeholder="Filter by tenant, landlord, or property..." oninput="renderDues()">
+      <select id="duesStatusFilter" class="search-box" style="max-width:185px;" onchange="renderDues()">
+        <option value="ALL">All Statuses</option>
+        <option value="OVERDUE">Overdue Only</option>
+        <option value="DUE_SOON">Due Within 30 Days</option>
+        <option value="PAID">Active / Paid Up</option>
+      </select>
+      <button class="btn btn-primary" onclick="openPaymentModal()">+ Collect Tenant Rent</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tenant &amp; Contact</th>
+              <th>Property &amp; Landlord</th>
+              <th>Cycle Rent</th>
+              <th>Next Due Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="duesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. LAND & PROPERTY SALES -->
+  <div id="tab-sales" class="section">
+    <div class="toolbar">
+      <input type="text" class="search-box" id="salesSearch" placeholder="Search buyer, plot location, or title document..." oninput="renderSales()">
+      <button class="btn btn-primary" onclick="openSaleModal()">+ Record Land/Property Sale</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Buyer Details</th>
+              <th>Land / Property &amp; GIS</th>
+              <th>Agreed Price</th>
+              <th>Amount Paid</th>
+              <th>Balance</th>
+              <th>Title / Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. RECEIPT & PAYMENT ACCOUNT MODULE -->
+  <div id="tab-accounts" class="section">
+    <div class="stats-grid" id="accountStatsGrid"></div>
+
+    <div class="toolbar">
+      <input type="text" class="search-box" id="accSearch" placeholder="Search voucher no, payer/payee, category, or property..." oninput="renderAccounts()">
+      <select id="accTypeFilter" class="search-box" style="max-width:175px;" onchange="renderAccounts()">
+        <option value="ALL">All Entries</option>
+        <option value="RECEIPT">Receipts (Money In)</option>
+        <option value="PAYMENT">Payments (Money Out)</option>
+      </select>
+      <select id="accChannelFilter" class="search-box" style="max-width:170px;" onchange="renderAccounts()">
+        <option value="ALL">All Channels</option>
+        <option value="Cash">Cash</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+        <option value="POS">POS Terminal</option>
+      </select>
+      <div style="display:flex; gap:7px; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="openAccountEntryModal('RECEIPT')">+ New Receipt (In)</button>
+        <button class="btn btn-danger" onclick="openAccountEntryModal('PAYMENT')">+ New Payment Voucher (Out)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📒 General Receipt &amp; Payment Cashbook</div>
+        <span style="font-size:0.78rem; color:var(--muted);">Click <strong>View / Print</strong> on any entry to inspect or print official receipt/voucher</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Voucher #</th>
+              <th>Date</th>
+              <th>Flow</th>
+              <th>Category</th>
+              <th>Payer / Payee &amp; Property</th>
+              <th>Channel</th>
+              <th>Amount (₦)</th>
+              <th>Receipt / Voucher</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. COMPREHENSIVE REPORTS MODULE -->
+  <div id="tab-reports" class="section">
+    <div class="pill-bar" id="reportPills">
+      <button class="pill active" onclick="selectReport('RENT_ROLL', this)">1. Rent Roll &amp; Occupancy</button>
+      <button class="pill" onclick="selectReport('ARREARS', this)">2. Dues &amp; Arrears Aging</button>
+      <button class="pill" onclick="selectReport('LANDLORD_STMT', this)">3. Landlord Remittance &amp; Commission</button>
+      <button class="pill" onclick="selectReport('SALES_LEDGER', this)">4. Land &amp; Property Sales</button>
+      <button class="pill" onclick="selectReport('CASHBOOK', this)">5. Receipt &amp; Payment Account</button>
+    </div>
+
+    <div class="card" id="reportPrintContainer">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="reportHeading">Report Title</div>
+          <div style="font-size:0.78rem; color:var(--muted);" id="reportSubheading">Generated Offline</div>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="exportCurrentReportCSV()">⬇️ Export CSV (Excel)</button>
+          <button class="btn btn-primary btn-sm" onclick="printActiveReport()">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div id="reportSummaryBanner" style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:14px; font-size:0.84rem;"></div>
+
+      <div class="table-wrap">
+        <table id="reportTable">
+          <thead id="reportTableHead"></thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. SETTINGS & WHITE-LABEL -->
+  <div id="tab-settings" class="section">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏢 Agency Branding &amp; White-Label Setup</div></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Estate Agency / Company Name</label>
+          <input type="text" id="cfgAgencyName">
+        </div>
+        <div class="form-group">
+          <label>Tagline / RC Number</label>
+          <input type="text" id="cfgTagline">
+        </div>
+        <div class="form-group">
+          <label>Office Phone (for Receipts &amp; Reminders)</label>
+          <input type="text" id="cfgPhone">
+        </div>
+        <div class="form-group">
+          <label>Office Address (Printed on Receipts &amp; Reports)</label>
+          <input type="text" id="cfgAddress" placeholder="e.g., Suite 12, Oba Adesoji Aderemi Way, Osogbo">
+        </div>
+        <div class="form-group">
+          <label>Brand Theme Color</label>
+          <input type="color" id="cfgColor" value="#0f766e" style="height:38px;">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveBranding()">Save Agency Branding</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔐 Commercial License &amp; Device Activation</div></div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+        Operates 100% offline. New installations start with a <strong>30-Day Evaluation Demo</strong>. Contact the application vendor on <strong>08062324022</strong> to get your commercial licence.
+      </p>
+      <div id="licenseDetailsBox" style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border); font-size:0.84rem; margin-bottom:12px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openLicenseModal()">Enter Commercial License Key</button>
+        <button class="btn btn-outline" onclick="toggleLockPreview(true)">🔒 Preview Expired Lock Screen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">💾 Offline Data Backup &amp; Factory Controls</div></div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button class="btn btn-outline" onclick="exportBackup()">⬇️ Export Offline Backup (.JSON)</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          ⬆️ Restore Backup (.JSON)
+          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)">
+        </label>
+        <button class="btn btn-danger" onclick="clearDemoData()">🗑️ Clear Demo Records (Fresh Start)</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PROPERTY / LAND MODAL -->
+<div id="propertyModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="propModalTitle">Add Property / Land Listing</h3>
+      <button class="close-btn" onclick="closeModal('propertyModal')">&times;</button>
+    </div>
+    <form onsubmit="saveProperty(event)">
+      <input type="hidden" id="propId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Listing Category *</label>
+          <select id="propType" required>
+            <option value="RENT">Rented Apartment / Building</option>
+            <option value="SALE">Land / Property For Sale</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Property Title / Unit Name *</label>
+          <input type="text" id="propTitle" required placeholder="e.g., Harmony Court Flat 4B">
+        </div>
+        <div class="form-group">
+          <label>Property / Apartment Owner Name *</label>
+          <input type="text" id="propOwnerName" required placeholder="Full name of Landlord / Landowner">
+        </div>
+        <div class="form-group">
+          <label>Owner Phone &amp; Bank Info</label>
+          <input type="text" id="propOwnerPhone" placeholder="e.g., 08023456789 (GTBank)">
+        </div>
+        <div class="form-group full">
+          <label>Physical Address / Landmark *</label>
+          <input type="text" id="propAddress" required placeholder="Street, Area, City, State">
+        </div>
+        <div class="form-group">
+          <label>GIS Coordinates (Lat, Lng) / Beacon No.</label>
+          <div style="display:flex; gap:5px;">
+            <input type="text" id="propGis" placeholder="e.g., 7.7827, 4.5418">
+            <button type="button" class="btn btn-outline btn-sm" onclick="captureGPS('propGis')">📍 GPS</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Title Document / Survey Plan</label>
+          <input type="text" id="propTitleDoc" placeholder="e.g., C of O, Deed, Survey">
+        </div>
+        <div class="form-group">
+          <label>Base Rent / Asking Price (₦) *</label>
+          <input type="number" id="propPrice" required>
+        </div>
+        <div class="form-group">
+          <label>Agency Commission (%)</label>
+          <input type="number" id="propCommission" value="10" step="0.5">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('propertyModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Property</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TENANT MODAL -->
+<div id="tenantModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="tenantModalTitle">Register Tenant &amp; Tenancy</h3>
+      <button class="close-btn" onclick="closeModal('tenantModal')">&times;</button>
+    </div>
+    <form onsubmit="saveTenant(event)">
+      <input type="hidden" id="tenId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tenant Full Name *</label>
+          <input type="text" id="tenName" required>
+        </div>
+        <div class="form-group">
+          <label>Phone Number (WhatsApp) *</label>
+          <input type="tel" id="tenPhone" required>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="tenEmail">
+        </div>
+        <div class="form-group">
+          <label>ID Type &amp; Number (NIN / Voter / Passport)</label>
+          <input type="text" id="tenNin">
+        </div>
+        <div class="form-group">
+          <label>Occupation &amp; Employer</label>
+          <input type="text" id="tenOccupation">
+        </div>
+        <div class="form-group">
+          <label>Next of Kin (Name &amp; Phone)</label>
+          <input type="text" id="tenNok">
+        </div>
+        <div class="form-group full">
+          <label>Guarantor / Referee Full Details</label>
+          <input type="text" id="tenGuarantor">
+        </div>
+        <div class="form-group full">
+          <label>Assigned Rented Apartment / Property *</label>
+          <select id="tenPropId" required></select>
+        </div>
+        <div class="form-group">
+          <label>Rent Amount Per Cycle (₦) *</label>
+          <input type="number" id="tenRent" required>
+        </div>
+        <div class="form-group">
+          <label>Billing Cycle</label>
+          <select id="tenCycle">
+            <option value="12">Annual (12 Months)</option>
+            <option value="6">Bi-Annual (6 Months)</option>
+            <option value="1">Monthly (1 Month)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tenancy Start Date *</label>
+          <input type="date" id="tenStart" required>
+        </div>
+        <div class="form-group">
+          <label>Next Rent Due Date *</label>
+          <input type="date" id="tenDueDate" required>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('tenantModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Tenant Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TENANT RENT COLLECTION MODAL -->
+<div id="paymentModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Collect Tenant Rent &amp; Issue Receipt</h3>
+      <button class="close-btn" onclick="closeModal('paymentModal')">&times;</button>
+    </div>
+    <form onsubmit="saveTenantRentPayment(event)">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Select Tenant *</label>
+          <select id="payTenantId" required onchange="prefillRentAmount()"></select>
+        </div>
+        <div class="form-group">
+          <label>Amount Paid (₦) *</label>
+          <input type="number" id="payAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Payment Channel *</label>
+          <select id="payChannel">
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="POS">POS Terminal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Date *</label>
+          <input type="date" id="payDate" required>
+        </div>
+        <div class="form-group">
+          <label>Advance Next Due Date To *</label>
+          <input type="date" id="payNewDueDate" required>
+        </div>
+        <div class="form-group full">
+          <label>Receipt Narration / Bank Ref</label>
+          <input type="text" id="payNote" placeholder="e.g., Annual Rent Renewal + Caution/Service Fee">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('paymentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Post Receipt &amp; View</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- GENERAL RECEIPT & PAYMENT VOUCHER MODAL -->
+<div id="accountEntryModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="accModalTitle">Issue Receipt / Payment Voucher</h3>
+      <button class="close-btn" onclick="closeModal('accountEntryModal')">&times;</button>
+    </div>
+    <form onsubmit="saveAccountEntry(event)">
+      <input type="hidden" id="accFlowType">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Transaction Category *</label>
+          <select id="accCategory" required></select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="accDate" required>
+        </div>
+        <div class="form-group">
+          <label id="accPartyLabel">Received From (Payer Name) *</label>
+          <input type="text" id="accParty" required placeholder="Full Name of Client / Landlord / Vendor">
+        </div>
+        <div class="form-group">
+          <label>Related Property / Landlord (Optional)</label>
+          <select id="accPropRef"></select>
+        </div>
+        <div class="form-group">
+          <label>Amount (₦) *</label>
+          <input type="number" id="accAmount" required min="1">
+        </div>
+        <div class="form-group">
+          <label>Payment Channel *</label>
+          <select id="accChannel">
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="POS">POS Terminal</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Narration / Payment Details *</label>
+          <input type="text" id="accNote" required placeholder="e.g., Remittance of Q4 Rent to Landlord / Agency Agreement Fee">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('accountEntryModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save &amp; View Voucher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ON-SCREEN RECEIPT / VOUCHER VIEW & PRINT MODAL -->
+<div id="receiptViewModal" class="modal-backdrop">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <h3 id="rcpModalHeading">Official Receipt Preview</h3>
+      <button class="close-btn" onclick="closeModal('receiptViewModal')">&times;</button>
+    </div>
+    <div id="receiptPreviewBody"></div>
+    <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline" onclick="closeModal('receiptViewModal')">Close</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-success" onclick="shareReceiptWhatsApp()">📲 Share Text</button>
+        <button type="button" class="btn btn-primary" onclick="triggerReceiptPrint()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LAND SALE MODAL -->
+<div id="saleModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Record Land / Property Sale</h3>
+      <button class="close-btn" onclick="closeModal('saleModal')">&times;</button>
+    </div>
+    <form onsubmit="saveSale(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Buyer Full Name *</label>
+          <input type="text" id="saleBuyer" required>
+        </div>
+        <div class="form-group">
+          <label>Buyer Phone &amp; NIN *</label>
+          <input type="text" id="salePhone" required>
+        </div>
+        <div class="form-group full">
+          <label>Land / Property &amp; GIS Location *</label>
+          <input type="text" id="saleProperty" required>
+        </div>
+        <div class="form-group">
+          <label>Agreed Sale Price (₦) *</label>
+          <input type="number" id="salePrice" required>
+        </div>
+        <div class="form-group">
+          <label>Initial Amount Paid (₦) *</label>
+          <input type="number" id="salePaid" required>
+        </div>
+        <div class="form-group">
+          <label>Payment Channel</label>
+          <select id="saleChannel">
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="POS">POS Terminal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Title / Allocation Status</label>
+          <input type="text" id="saleDocStatus" placeholder="e.g., Deed Executed / Allocation Issued">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('saleModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save &amp; View Receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- INSTALLMENT MODAL -->
+<div id="installmentModal" class="modal-backdrop">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h3>Record Sale Balance Installment</h3>
+      <button class="close-btn" onclick="closeModal('installmentModal')">&times;</button>
+    </div>
+    <form onsubmit="saveInstallment(event)">
+      <input type="hidden" id="instSaleId">
+      <p id="instBalanceInfo" style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;"></p>
+      <div class="form-group">
+        <label>Installment Amount Paid (₦) *</label>
+        <input type="number" id="instAmount" required min="1">
+      </div>
+      <div class="form-group">
+        <label>Payment Channel</label>
+        <select id="instChannel">
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Cash">Cash</option>
+          <option value="POS">POS Terminal</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('installmentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Post Receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- LICENSE MODAL -->
+<div id="licenseModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Commercial License Activation</h3>
+      <button class="close-btn" onclick="closeModal('licenseModal')">&times;</button>
+    </div>
+    <div style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+      Share your <strong>Device Installation ID</strong> below with your software vendor on <strong>08062324022</strong> to generate an offline activation key:
+    </div>
+    <div class="machine-id-box" id="modalMachineId"></div>
+    <div class="form-group">
+      <label>Registered Client / Agency Name (Must match KeyGen)</label>
+      <input type="text" id="licClientInput">
+    </div>
+    <div class="form-group">
+      <label>Commercial License Key</label>
+      <input type="text" id="licKeyInput" placeholder="LARE-XXXX-XXXX-XXXX-XXXX" style="font-family:monospace; text-transform:uppercase;">
+    </div>
+    <div id="licErrorMsg" style="color:var(--danger); font-size:0.8rem; margin-bottom:8px;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn btn-outline" onclick="closeModal('licenseModal')">Close</button>
+      <button type="button" class="btn btn-primary" onclick="activateCommercialKey()">Activate License</button>
+    </div>
+  </div>
+</div>
+
+<!-- 30-DAY TRIAL EXPIRED LOCK OVERLAY -->
+<div id="lockOverlay">
+  <div class="lock-box">
+    <div style="font-size:2.4rem; margin-bottom:8px;">🔒</div>
+    <h2 style="font-size:1.25rem; margin-bottom:6px;">30-Day Demo Trial Expired</h2>
+    <p style="font-size:0.85rem; color:#cbd5e1; line-height:1.5;">
+      Your 30-day offline evaluation period has ended. All records remain safely stored on this device. Contact the application vendor on <strong style="color:#38bdf8;">08062324022</strong> to get your commercial licence and enter your key below to unlock full access.
+    </p>
+    <div class="machine-id-box" id="lockMachineId"></div>
+    <input type="text" id="lockClientName" placeholder="Registered Agency Name" style="width:100%; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; margin-bottom:10px;">
+    <input type="text" id="lockKeyInput" placeholder="LARE-XXXX-XXXX-XXXX-XXXX" style="width:100%; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#38bdf8; font-family:monospace; text-transform:uppercase; margin-bottom:10px;">
+    <div id="lockError" style="color:#f87171; font-size:0.8rem; margin-bottom:10px;"></div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="activateFromLock()">Unlock Commercial License</button>
+    <div class="preview-helper">
+      Preview helper: You can inspect this expired lock screen anytime without waiting 30 days.
+      <div style="margin-top:6px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleLockPreview(false)">Exit Lock Screen Preview</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN DEDICATED PRINT TARGET -->
+<div id="receiptPrintArea" style="display:none;"></div>
+
+<script>
+// ==================== OFFLINE PWA SERVICE WORKER ====================
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const swCode = `
+    const CACHE = 'larestate-pro-v5';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./'))));
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+}
+
+// ==================== STORAGE & SAMPLE DATA ====================
+const DB_KEY = 'LARESTATE_PRO_DB_V5';
+const LIC_KEY = 'LARESTATE_PRO_LICENSE_V5';
+let forceLockPreview = false;
+let toastTimer = null;
+
+function showNotice(msg) {
+  const el = document.getElementById('toastBanner');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+}
+
+function todayStr(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().split('T')[0];
+}
+
+const defaultDB = {
+  branding: {
+    agencyName: 'LarEstate Pro Agency',
+    tagline: 'Estate Surveyors, Property & Land Managers',
+    phone: '08062324022',
+    address: 'Suite 10, Ring Road Commercial Complex, Osogbo',
+    color: '#0f766e'
+  },
+  properties: [
+    {
+      id: 'PROP-101',
+      type: 'RENT',
+      title: 'Royal Palm Apartments - Flat 2B (3-Bedroom)',
+      ownerName: 'Alhaji Musibau Adeyemi',
+      ownerPhone: '08033445566 (FirstBank)',
+      address: 'Plot 14, Oke-Fia GRA Extension, Osogbo',
+      gis: '7.7827, 4.5418 (Beacon OS/492)',
+      titleDoc: 'C of O & Approved Building Plan',
+      price: 650000,
+      commission: 10
+    },
+    {
+      id: 'PROP-102',
+      type: 'RENT',
+      title: 'Victory Plaza - Shop Suite 05',
+      ownerName: 'Chief Mrs. Funmilayo Ojo',
+      ownerPhone: '08055112233 (Zenith Bank)',
+      address: 'Gbongan-Ibadan Expressway, Osogbo',
+      gis: '7.7654, 4.5210 (Beacon OS/118)',
+      titleDoc: 'Deed of Assignment',
+      price: 400000,
+      commission: 10
+    },
+    {
+      id: 'PROP-103',
+      type: 'SALE',
+      title: '600sqm Dry Residential Plot (Cornerpiece)',
+      ownerName: 'Otunba Kayode Balogun',
+      ownerPhone: '08022998877',
+      address: 'Ring Road Layout, Behind New Secretariat',
+      gis: '7.7912, 4.5603 (Survey Plan OS/2026/09)',
+      titleDoc: 'Registered Survey & Gazette',
+      price: 4500000,
+      commission: 5
+    }
+  ],
+  tenants: [
+    {
+      id: 'TEN-201',
+      name: 'Engr. Tunde Bakare',
+      phone: '08031234567',
+      email: 'tunde.bakare@example.com',
+      nin: 'NIN: 58392019482',
+      occupation: 'Civil Engineer, Sterling Consult',
+      nok: 'Mrs. Kemi Bakare (08039876543)',
+      guarantor: 'Barr. Sola Akinwumi - 08023451122, No. 8 Station Rd',
+      propId: 'PROP-101',
+      rent: 650000,
+      cycle: 12,
+      startDate: todayStr(-355),
+      dueDate: todayStr(10)
+    },
+    {
+      id: 'TEN-202',
+      name: 'Miss Chidinma Okeke',
+      phone: '08145678901',
+      email: 'chidinma.store@example.com',
+      nin: 'NIN: 82910485721',
+      occupation: 'Fashion & Textile Merchant',
+      nok: 'Mr. Emeka Okeke (08061122334)',
+      guarantor: 'Pastor D. Olawale - 08077665544, Alekuwodo',
+      propId: 'PROP-102',
+      rent: 400000,
+      cycle: 12,
+      startDate: todayStr(-380),
+      dueDate: todayStr(-15)
+    }
+  ],
+  ledger: [
+    {
+      id: 'RCP-9001',
+      flow: 'RECEIPT',
+      category: 'Rent Collection',
+      party: 'Engr. Tunde Bakare',
+      propId: 'PROP-101',
+      propTitle: 'Royal Palm Apartments - Flat 2B (3-Bedroom)',
+      ownerName: 'Alhaji Musibau Adeyemi',
+      amount: 650000,
+      channel: 'Bank Transfer',
+      date: todayStr(-355),
+      note: 'Annual Rent Payment (2025/2026 Cycle)'
+    },
+    {
+      id: 'PAY-4001',
+      flow: 'PAYMENT',
+      category: 'Landlord Rent Remittance',
+      party: 'Alhaji Musibau Adeyemi',
+      propId: 'PROP-101',
+      propTitle: 'Royal Palm Apartments - Flat 2B (3-Bedroom)',
+      ownerName: 'Alhaji Musibau Adeyemi',
+      amount: 585000,
+      channel: 'Bank Transfer',
+      date: todayStr(-350),
+      note: 'Net Rent Remittance (Less 10% Agency Fee of ₦65,000)'
+    },
+    {
+      id: 'RCP-9002',
+      flow: 'RECEIPT',
+      category: 'Land / Property Sale',
+      party: 'Dr. Ibrahim Suleiman',
+      propId: 'PROP-103',
+      propTitle: '600sqm Plot at Ring Road Layout',
+      ownerName: 'Otunba Kayode Balogun',
+      amount: 3000000,
+      channel: 'Bank Transfer',
+      date: todayStr(-20),
+      note: 'First Installment for 600sqm Cornerpiece Plot'
+    },
+    {
+      id: 'PAY-4002',
+      flow: 'PAYMENT',
+      category: 'Property Maintenance / Repair',
+      party: 'Adebayo Plumbing & Borehole Works',
+      propId: 'PROP-101',
+      propTitle: 'Royal Palm Apartments - Flat 2B (3-Bedroom)',
+      ownerName: 'Alhaji Musibau Adeyemi',
+      amount: 25000,
+      channel: 'Cash',
+      date: todayStr(-8),
+      note: 'Overhead Tank Valve & Pump Servicing'
+    }
+  ],
+  sales: [
+    {
+      id: 'SAL-301',
+      buyer: 'Dr. Ibrahim Suleiman',
+      phone: '08091112223 / NIN: 74839201928',
+      property: '600sqm Plot at Ring Road Layout (GIS: 7.7912, 4.5603)',
+      price: 4500000,
+      paid: 3000000,
+      channel: 'Bank Transfer',
+      docStatus: 'Contract of Sale Signed • Balance Due Next Month'
+    }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem(DB_KEY)) || JSON.parse(JSON.stringify(defaultDB));
+if (!db.ledger) db.ledger = JSON.parse(JSON.stringify(defaultDB.ledger));
+
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  renderAll();
+}
+
+// ==================== COMMERCIAL LICENSING & 30-DAY DEMO ====================
+const SECRET_SALT = 'LARHALL_ESTATE_PRO_2026_NIGERIA_OFFLINE_KEY';
+
+function getMachineId() {
+  let lic = JSON.parse(localStorage.getItem(LIC_KEY) || '{}');
+  if (!lic.machineId) {
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase() + '-' +
+                 Math.random().toString(36).substring(2, 6).toUpperCase();
+    lic.machineId = 'LRE-' + rand;
+    lic.trialStart = new Date().toISOString();
+    localStorage.setItem(LIC_KEY, JSON.stringify(lic));
+  }
+  return lic.machineId;
+}
+
+function computeSignature(machineId, clientName, planCode, expiryDate) {
+  const raw = `${machineId.trim().toUpperCase()}|${clientName.trim().toUpperCase()}|${planCode}|${expiryDate}|${SECRET_SALT}`;
+  let h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part1 = (h1 >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  const part2 = (h2 >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  return `${part1.slice(0,4)}-${part1.slice(4,8)}-${part2.slice(0,4)}`;
+}
+
+function verifyLicenseKey(machineId, clientName, keyStr) {
+  const clean = keyStr.trim().toUpperCase();
+  const parts = clean.split('-');
+  if (parts.length !== 6 || parts[0] !== 'LARE') return { valid: false, msg: 'Invalid key format.' };
+  const planCode = parts[1];
+  const expCompact = parts[2];
+  if (!/^\d{8}$/.test(expCompact)) return { valid: false, msg: 'Invalid expiry encoding.' };
+  const expDate = `${expCompact.slice(0,4)}-${expCompact.slice(4,6)}-${expCompact.slice(6,8)}`;
+  const providedSig = `${parts[3]}-${parts[4]}-${parts[5]}`;
+  const expectedSig = computeSignature(machineId, clientName, planCode, expDate);
+  if (providedSig !== expectedSig) return { valid: false, msg: 'Key does not match Device ID or Agency Name.' };
+  if (new Date(expDate) < new Date(todayStr())) return { valid: false, msg: 'Commercial license key has expired.' };
+  return { valid: true, planCode, expDate, key: clean };
+}
+
+function toggleLockPreview(show) {
+  forceLockPreview = Boolean(show);
+  checkLicenseStatus();
+}
+
+function checkLicenseStatus() {
+  const mId = getMachineId();
+  const lic = JSON.parse(localStorage.getItem(LIC_KEY) || '{}');
+  const badge = document.getElementById('licenseBadge');
+  const lockOverlay = document.getElementById('lockOverlay');
+  const detailsBox = document.getElementById('licenseDetailsBox');
+
+  document.getElementById('modalMachineId').textContent = mId;
+  document.getElementById('lockMachineId').textContent = mId;
+
+  if (forceLockPreview) {
+    badge.textContent = '🔒 TRIAL EXPIRED (PREVIEW)';
+    badge.classList.add('expired');
+    lockOverlay.classList.add('active');
+    return false;
+  }
+
+  if (lic.activated && lic.key && lic.clientName) {
+    const check = verifyLicenseKey(mId, lic.clientName, lic.key);
+    if (check.valid) {
+      const label = check.planCode === 'LIFE' ? 'LICENSED (LIFETIME)' : `PRO (Exp: ${check.expDate})`;
+      badge.textContent = `✅ ${label}`;
+      badge.classList.remove('expired');
+      lockOverlay.classList.remove('active');
+      if (detailsBox) {
+        detailsBox.innerHTML = `<strong>Status:</strong> Active Commercial License (${check.planCode === 'LIFE' ? 'Lifetime' : 'Annual'})<br>
+          <strong>Licensed To:</strong> ${lic.clientName}<br>
+          <strong>Device ID:</strong> ${mId}<br>
+          <strong>Valid Until:</strong> ${check.expDate}<br>
+          <strong>Vendor Support:</strong> 08062324022`;
+      }
+      return true;
+    }
+  }
+
+  const start = new Date(lic.trialStart || new Date().toISOString());
+  const elapsedDays = Math.floor((new Date() - start) / (1000 * 60 * 60 * 24));
+  const daysLeft = Math.max(0, 30 - elapsedDays);
+
+  if (daysLeft > 0) {
+    badge.textContent = `⏳ DEMO: ${daysLeft}d left`;
+    badge.classList.remove('expired');
+    lockOverlay.classList.remove('active');
+    if (detailsBox) {
+      detailsBox.innerHTML = `<strong>Status:</strong> 30-Day Evaluation Demo (${daysLeft} days remaining)<br>
+        <strong>Device ID:</strong> ${mId}<br>
+        <strong>Vendor Contact:</strong> 08062324022`;
+    }
+    return true;
+  } else {
+    badge.textContent = '🔒 TRIAL EXPIRED';
+    badge.classList.add('expired');
+    lockOverlay.classList.add('active');
+    return false;
+  }
+}
+
+function activateCommercialKey() {
+  const mId = getMachineId();
+  const clientName = document.getElementById('licClientInput').value.trim();
+  const key = document.getElementById('licKeyInput').value.trim();
+  const errEl = document.getElementById('licErrorMsg');
+  if (!clientName || !key) { errEl.textContent = 'Enter both Agency Name and License Key.'; return; }
+  const res = verifyLicenseKey(mId, clientName, key);
+  if (!res.valid) { errEl.textContent = res.msg; return; }
+  const lic = JSON.parse(localStorage.getItem(LIC_KEY) || '{}');
+  lic.activated = true; lic.clientName = clientName; lic.key = res.key;
+  localStorage.setItem(LIC_KEY, JSON.stringify(lic));
+  db.branding.agencyName = clientName;
+  forceLockPreview = false;
+  saveDB();
+  errEl.textContent = '';
+  closeModal('licenseModal');
+  showNotice('Commercial License Activated!');
+}
+
+function activateFromLock() {
+  const mId = getMachineId();
+  const clientName = document.getElementById('lockClientName').value.trim();
+  const key = document.getElementById('lockKeyInput').value.trim();
+  const errEl = document.getElementById('lockError');
+  const res = verifyLicenseKey(mId, clientName, key);
+  if (!res.valid) { errEl.textContent = res.msg; return; }
+  const lic = JSON.parse(localStorage.getItem(LIC_KEY) || '{}');
+  lic.activated = true; lic.clientName = clientName; lic.key = res.key;
+  localStorage.setItem(LIC_KEY, JSON.stringify(lic));
+  db.branding.agencyName = clientName;
+  forceLockPreview = false;
+  saveDB();
+  showNotice('Commercial License Unlocked!');
+}
+
+// ==================== HELPERS ====================
+function switchTab(tabName, btnEl) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
+  if (tabName === 'reports') renderActiveReport();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openLicenseModal() {
+  document.getElementById('licClientInput').value = db.branding.agencyName || '';
+  document.getElementById('licErrorMsg').textContent = '';
+  openModal('licenseModal');
+}
+
+function fmtNaira(num) {
+  return '₦' + Number(num || 0).toLocaleString('en-NG');
+}
+
+function daysBetween(dateStr) {
+  const target = new Date(dateStr + 'T00:00:00');
+  const now = new Date(todayStr() + 'T00:00:00');
+  return Math.round((target - now) / (1000 * 60 * 60 * 24));
+}
+
+function copyTextFallback(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+  }
+  showNotice(successMsg);
+}
+
+function captureGPS(inputId) {
+  const el = document.getElementById(inputId);
+  if (!navigator.geolocation) {
+    el.value = '7.782700, 4.541800';
+    showNotice('Geolocation unavailable in this environment; inserted sample Osogbo coordinates.');
+    return;
+  }
+  el.value = 'Fetching GPS...';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      el.value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+      showNotice('GPS coordinates captured.');
+    },
+    () => {
+      el.value = '7.782700, 4.541800';
+      showNotice('GPS permission not granted; inserted sample Osogbo coordinates.');
+    },
+    { enableHighAccuracy: true, timeout: 6000 }
+  );
+}
+
+// ==================== PROPERTIES & GIS ====================
+function openPropertyModal(propId = null) {
+  document.getElementById('propId').value = '';
+  document.getElementById('propModalTitle').textContent = 'Add Property / Land Listing';
+  document.getElementById('propType').value = 'RENT';
+  document.getElementById('propTitle').value = '';
+  document.getElementById('propOwnerName').value = '';
+  document.getElementById('propOwnerPhone').value = '';
+  document.getElementById('propAddress').value = '';
+  document.getElementById('propGis').value = '';
+  document.getElementById('propTitleDoc').value = '';
+  document.getElementById('propPrice').value = '';
+  document.getElementById('propCommission').value = '10';
+
+  if (propId) {
+    const p = db.properties.find(x => x.id === propId);
+    if (p) {
+      document.getElementById('propModalTitle').textContent = 'Edit Property / Land';
+      document.getElementById('propId').value = p.id;
+      document.getElementById('propType').value = p.type;
+      document.getElementById('propTitle').value = p.title;
+      document.getElementById('propOwnerName').value = p.ownerName;
+      document.getElementById('propOwnerPhone').value = p.ownerPhone;
+      document.getElementById('propAddress').value = p.address;
+      document.getElementById('propGis').value = p.gis;
+      document.getElementById('propTitleDoc').value = p.titleDoc;
+      document.getElementById('propPrice').value = p.price;
+      document.getElementById('propCommission').value = p.commission;
+    }
+  }
+  openModal('propertyModal');
+}
+
+function saveProperty(e) {
+  e.preventDefault();
+  const id = document.getElementById('propId').value || 'PROP-' + Date.now().toString().slice(-5);
+  const obj = {
+    id,
+    type: document.getElementById('propType').value,
+    title: document.getElementById('propTitle').value.trim(),
+    ownerName: document.getElementById('propOwnerName').value.trim(),
+    ownerPhone: document.getElementById('propOwnerPhone').value.trim(),
+    address: document.getElementById('propAddress').value.trim(),
+    gis: document.getElementById('propGis').value.trim(),
+    titleDoc: document.getElementById('propTitleDoc').value.trim(),
+    price: Number(document.getElementById('propPrice').value),
+    commission: Number(document.getElementById('propCommission').value)
+  };
+  const idx = db.properties.findIndex(x => x.id === id);
+  if (idx >= 0) db.properties[idx] = obj;
+  else db.properties.unshift(obj);
+  closeModal('propertyModal');
+  saveDB();
+  showNotice(`Saved property: ${obj.title}`);
+}
+
+function deleteProperty(id) {
+  db.properties = db.properties.filter(x => x.id !== id);
+  saveDB();
+  showNotice('Property record deleted.');
+}
+
+function renderProperties() {
+  const q = document.getElementById('propSearch').value.toLowerCase();
+  const f = document.getElementById('propFilter').value;
+  const grid = document.getElementById('propertiesGrid');
+  const list = db.properties.filter(p => {
+    const matchType = f === 'ALL' || p.type === f;
+    return matchType && [p.title, p.ownerName, p.address, p.gis, p.titleDoc].join(' ').toLowerCase().includes(q);
+  });
+
+  grid.innerHTML = list.length ? list.map(p => {
+    const tenant = db.tenants.find(t => t.propId === p.id);
+    const coordsMatch = p.gis.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+    const mapLink = coordsMatch ? `<a href="https://maps.google.com/?q=${coordsMatch[1]},${coordsMatch[2]}" target="_blank" style="color:var(--primary);font-weight:600;text-decoration:none;">🗺️ Map</a>` : '';
+    return `
+      <div class="item-card">
+        <div>
+          <div class="item-top">
+            <div class="item-title">${p.title}</div>
+            <span class="badge ${p.type === 'RENT' ? 'badge-rent' : 'badge-sale'}">${p.type}</span>
+          </div>
+          <div class="item-meta" style="margin-top:6px;">
+            <strong>Owner/Landlord:</strong> ${p.ownerName} (${p.ownerPhone || 'N/A'})<br>
+            <strong>Location:</strong> ${p.address}<br>
+            <strong>GIS / Beacon:</strong> ${p.gis || 'Not Recorded'} ${mapLink}<br>
+            <strong>Title Doc:</strong> ${p.titleDoc || 'N/A'}<br>
+            <strong>Value/Rent:</strong> ${fmtNaira(p.price)} (${p.commission}% Fee)<br>
+            <strong>Status:</strong> ${p.type === 'SALE' ? 'Listed for Sale' : (tenant ? 'Occupied by ' + tenant.name : '<span style="color:var(--warning);font-weight:600;">Vacant</span>')}
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; justify-content:flex-end; border-top:1px solid var(--border); padding-top:8px;">
+          <button class="btn btn-outline btn-sm" onclick="openPropertyModal('${p.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProperty('${p.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<div class="card">No properties or land parcels match your filter.</div>';
+}
+
+// ==================== TENANTS ====================
+function openTenantModal(tenId = null) {
+  const sel = document.getElementById('tenPropId');
+  const rentProps = db.properties.filter(p => p.type === 'RENT');
+  sel.innerHTML = rentProps.length
+    ? rentProps.map(p => `<option value="${p.id}">${p.title} (Owner: ${p.ownerName})</option>`).join('')
+    : '<option value="">-- Add a Rented Property First --</option>';
+
+  document.getElementById('tenId').value = '';
+  document.getElementById('tenantModalTitle').textContent = 'Register Tenant & Tenancy';
+  document.getElementById('tenName').value = '';
+  document.getElementById('tenPhone').value = '';
+  document.getElementById('tenEmail').value = '';
+  document.getElementById('tenNin').value = '';
+  document.getElementById('tenOccupation').value = '';
+  document.getElementById('tenNok').value = '';
+  document.getElementById('tenGuarantor').value = '';
+  document.getElementById('tenRent').value = '';
+  document.getElementById('tenCycle').value = '12';
+  document.getElementById('tenStart').value = todayStr();
+  document.getElementById('tenDueDate').value = todayStr(365);
+
+  if (tenId) {
+    const t = db.tenants.find(x => x.id === tenId);
+    if (t) {
+      document.getElementById('tenantModalTitle').textContent = 'Edit Tenant Record';
+      document.getElementById('tenId').value = t.id;
+      document.getElementById('tenName').value = t.name;
+      document.getElementById('tenPhone').value = t.phone;
+      document.getElementById('tenEmail').value = t.email;
+      document.getElementById('tenNin').value = t.nin;
+      document.getElementById('tenOccupation').value = t.occupation;
+      document.getElementById('tenNok').value = t.nok;
+      document.getElementById('tenGuarantor').value = t.guarantor;
+      document.getElementById('tenPropId').value = t.propId;
+      document.getElementById('tenRent').value = t.rent;
+      document.getElementById('tenCycle').value = t.cycle;
+      document.getElementById('tenStart').value = t.startDate;
+      document.getElementById('tenDueDate').value = t.dueDate;
+    }
+  }
+  openModal('tenantModal');
+}
+
+function saveTenant(e) {
+  e.preventDefault();
+  const id = document.getElementById('tenId').value || 'TEN-' + Date.now().toString().slice(-5);
+  const obj = {
+    id,
+    name: document.getElementById('tenName').value.trim(),
+    phone: document.getElementById('tenPhone').value.trim(),
+    email: document.getElementById('tenEmail').value.trim(),
+    nin: document.getElementById('tenNin').value.trim(),
+    occupation: document.getElementById('tenOccupation').value.trim(),
+    nok: document.getElementById('tenNok').value.trim(),
+    guarantor: document.getElementById('tenGuarantor').value.trim(),
+    propId: document.getElementById('tenPropId').value,
+    rent: Number(document.getElementById('tenRent').value),
+    cycle: Number(document.getElementById('tenCycle').value),
+    startDate: document.getElementById('tenStart').value,
+    dueDate: document.getElementById('tenDueDate').value
+  };
+  const idx = db.tenants.findIndex(x => x.id === id);
+  if (idx >= 0) db.tenants[idx] = obj;
+  else db.tenants.unshift(obj);
+  closeModal('tenantModal');
+  saveDB();
+  showNotice(`Saved tenant profile: ${obj.name}`);
+}
+
+function deleteTenant(id) {
+  db.tenants = db.tenants.filter(x => x.id !== id);
+  saveDB();
+  showNotice('Tenant record removed.');
+}
+
+function renderTenants() {
+  const q = document.getElementById('tenantSearch').value.toLowerCase();
+  const grid = document.getElementById('tenantsGrid');
+  const list = db.tenants.filter(t => {
+    const prop = db.properties.find(p => p.id === t.propId);
+    return [t.name, t.phone, t.nin, t.guarantor, prop ? prop.title : ''].join(' ').toLowerCase().includes(q);
+  });
+
+  grid.innerHTML = list.length ? list.map(t => {
+    const prop = db.properties.find(p => p.id === t.propId) || { title: 'Unassigned', ownerName: 'N/A' };
+    const diff = daysBetween(t.dueDate);
+    const statusBadge = diff < 0
+      ? `<span class="badge badge-overdue">Overdue ${Math.abs(diff)}d</span>`
+      : (diff <= 30 ? `<span class="badge badge-due">Due in ${diff}d</span>` : `<span class="badge badge-paid">Active</span>`);
+
+    return `
+      <div class="item-card">
+        <div>
+          <div class="item-top">
+            <div class="item-title">${t.name}</div>
+            ${statusBadge}
+          </div>
+          <div class="item-meta" style="margin-top:6px;">
+            <strong>Apartment:</strong> ${prop.title}<br>
+            <strong>Landlord:</strong> ${prop.ownerName}<br>
+            <strong>Phone:</strong> ${t.phone} ${t.email ? '• ' + t.email : ''}<br>
+            <strong>ID/NIN:</strong> ${t.nin || 'N/A'} | <strong>Job:</strong> ${t.occupation || 'N/A'}<br>
+            <strong>Next of Kin:</strong> ${t.nok || 'N/A'}<br>
+            <strong>Guarantor:</strong> ${t.guarantor || 'N/A'}<br>
+            <strong>Rent:</strong> ${fmtNaira(t.rent)} • <strong>Next Due:</strong> ${t.dueDate}
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; border-top:1px solid var(--border); padding-top:8px;">
+          <button class="btn btn-success btn-sm" onclick="sendReminder('${t.id}')">📲 Remind</button>
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${t.id}')">₦ Pay</button>
+          <button class="btn btn-outline btn-sm" onclick="openTenantModal('${t.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTenant('${t.id}')">Del</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<div class="card">No tenant profiles found.</div>';
+}
+
+// ==================== DUES & REMINDERS ====================
+function sendReminder(tenantId) {
+  const t = db.tenants.find(x => x.id === tenantId);
+  if (!t) return;
+  const prop = db.properties.find(p => p.id === t.propId) || { title: 'Rented Property' };
+  const diff = daysBetween(t.dueDate);
+  const statusText = diff < 0
+    ? `is OVERDUE by ${Math.abs(diff)} day(s) (was due on ${t.dueDate})`
+    : `is due in ${diff} day(s) on ${t.dueDate}`;
+
+  const msg = `RENT / DUES REMINDER\nFrom: ${db.branding.agencyName}\n\nDear ${t.name},\nThis is a polite notice that your rent/dues of ${fmtNaira(t.rent)} for ${prop.title} ${statusText}.\n\nKindly arrange payment and forward evidence for official receipting.\nContact: ${db.branding.phone}`;
+
+  copyTextFallback(msg, `Reminder notice for ${t.name} prepared & copied.`);
+}
+
+function openPaymentModal(preselectTenantId = null) {
+  const sel = document.getElementById('payTenantId');
+  sel.innerHTML = db.tenants.map(t => `<option value="${t.id}">${t.name} (${fmtNaira(t.rent)})</option>`).join('');
+  if (preselectTenantId) sel.value = preselectTenantId;
+  document.getElementById('payDate').value = todayStr();
+  document.getElementById('payNote').value = '';
+  prefillRentAmount();
+  openModal('paymentModal');
+}
+
+function prefillRentAmount() {
+  const tId = document.getElementById('payTenantId').value;
+  const t = db.tenants.find(x => x.id === tId);
+  if (!t) return;
+  document.getElementById('payAmount').value = t.rent;
+  const d = new Date(t.dueDate + 'T00:00:00');
+  d.setMonth(d.getMonth() + Number(t.cycle || 12));
+  document.getElementById('payNewDueDate').value = d.toISOString().split('T')[0];
+}
+
+function saveTenantRentPayment(e) {
+  e.preventDefault();
+  const tId = document.getElementById('payTenantId').value;
+  const t = db.tenants.find(x => x.id === tId);
+  if (!t) return;
+  const prop = db.properties.find(p => p.id === t.propId) || { id: '', title: 'Property', ownerName: 'N/A' };
+
+  const voucher = {
+    id: 'RCP-' + Date.now().toString().slice(-6),
+    flow: 'RECEIPT',
+    category: 'Rent Collection',
+    party: t.name,
+    propId: prop.id,
+    propTitle: prop.title,
+    ownerName: prop.ownerName,
+    amount: Number(document.getElementById('payAmount').value),
+    channel: document.getElementById('payChannel').value,
+    date: document.getElementById('payDate').value,
+    note: document.getElementById('payNote').value.trim() || `Rent Payment (Next Due: ${document.getElementById('payNewDueDate').value})`
+  };
+  db.ledger.unshift(voucher);
+  t.dueDate = document.getElementById('payNewDueDate').value;
+  closeModal('paymentModal');
+  saveDB();
+  viewReceiptModal(voucher.id);
+}
+
+function renderDues() {
+  const q = document.getElementById('duesSearch').value.toLowerCase();
+  const statusF = document.getElementById('duesStatusFilter').value;
+  const tbody = document.getElementById('duesTableBody');
+
+  const rows = db.tenants.filter(t => {
+    const prop = db.properties.find(p => p.id === t.propId);
+    const diff = daysBetween(t.dueDate);
+    const st = diff < 0 ? 'OVERDUE' : (diff <= 30 ? 'DUE_SOON' : 'PAID');
+    const matchSt = statusF === 'ALL' || st === statusF;
+    return matchSt && [t.name, t.phone, prop ? prop.title : '', prop ? prop.ownerName : ''].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+  tbody.innerHTML = rows.map(t => {
+    const prop = db.properties.find(p => p.id === t.propId) || { title: 'Unassigned', ownerName: 'N/A' };
+    const diff = daysBetween(t.dueDate);
+    let badge = `<span class="badge badge-paid">Active (${diff}d left)</span>`;
+    if (diff < 0) badge = `<span class="badge badge-overdue">Overdue ${Math.abs(diff)}d</span>`;
+    else if (diff <= 30) badge = `<span class="badge badge-due">Due in ${diff}d</span>`;
+
+    return `
+      <tr>
+        <td><strong>${t.name}</strong><br><span style="color:var(--muted);font-size:0.75rem;">${t.phone}</span></td>
+        <td>${prop.title}<br><span style="color:var(--muted);font-size:0.75rem;">Owner: ${prop.ownerName}</span></td>
+        <td><strong>${fmtNaira(t.rent)}</strong></td>
+        <td>${t.dueDate}</td>
+        <td>${badge}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-success btn-sm" onclick="sendReminder('${t.id}')">📲 Remind</button>
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${t.id}')">₦ Collect</button>
+        </td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="6">No dues records matching filter.</td></tr>';
+}
+
+// ==================== LAND & PROPERTY SALES ====================
+function openSaleModal() {
+  document.getElementById('saleBuyer').value = '';
+  document.getElementById('salePhone').value = '';
+  document.getElementById('saleProperty').value = '';
+  document.getElementById('salePrice').value = '';
+  document.getElementById('salePaid').value = '';
+  document.getElementById('saleDocStatus').value = '';
+  openModal('saleModal');
+}
+
+function saveSale(e) {
+  e.preventDefault();
+  const buyer = document.getElementById('saleBuyer').value.trim();
+  const property = document.getElementById('saleProperty').value.trim();
+  const price = Number(document.getElementById('salePrice').value);
+  const paid = Number(document.getElementById('salePaid').value);
+  const channel = document.getElementById('saleChannel').value;
+
+  db.sales.unshift({
+    id: 'SAL-' + Date.now().toString().slice(-5),
+    buyer,
+    phone: document.getElementById('salePhone').value.trim(),
+    property,
+    price,
+    paid,
+    channel,
+    docStatus: document.getElementById('saleDocStatus').value.trim() || 'In Progress'
+  });
+
+  let receiptId = null;
+  if (paid > 0) {
+    receiptId = 'RCP-' + Date.now().toString().slice(-6);
+    db.ledger.unshift({
+      id: receiptId,
+      flow: 'RECEIPT',
+      category: 'Land / Property Sale',
+      party: buyer,
+      propId: '',
+      propTitle: property,
+      ownerName: 'Property Sale Account',
+      amount: paid,
+      channel,
+      date: todayStr(),
+      note: `Property/Land Purchase Payment (Agreed Price: ${fmtNaira(price)})`
+    });
+  }
+
+  closeModal('saleModal');
+  saveDB();
+  if (receiptId) viewReceiptModal(receiptId);
+  else showNotice('Sale record saved.');
+}
+
+function addSaleInstallment(saleId) {
+  const s = db.sales.find(x => x.id === saleId);
+  if (!s) return;
+  const bal = Math.max(0, s.price - s.paid);
+  document.getElementById('instSaleId').value = s.id;
+  document.getElementById('instBalanceInfo').textContent = `Buyer: ${s.buyer} • Outstanding Balance: ${fmtNaira(bal)}`;
+  document.getElementById('instAmount').value = bal || '';
+  document.getElementById('instChannel').value = 'Bank Transfer';
+  openModal('installmentModal');
+}
+
+function saveInstallment(e) {
+  e.preventDefault();
+  const saleId = document.getElementById('instSaleId').value;
+  const s = db.sales.find(x => x.id === saleId);
+  if (!s) return;
+  const amt = Number(document.getElementById('instAmount').value);
+  const channel = document.getElementById('instChannel').value;
+  if (amt > 0) {
+    s.paid += amt;
+    const receiptId = 'RCP-' + Date.now().toString().slice(-6);
+    db.ledger.unshift({
+      id: receiptId,
+      flow: 'RECEIPT',
+      category: 'Land / Property Sale',
+      party: s.buyer,
+      propId: '',
+      propTitle: s.property,
+      ownerName: 'Property Sale Account',
+      amount: amt,
+      channel,
+      date: todayStr(),
+      note: `Installment Payment (Remaining Balance: ${fmtNaira(Math.max(0, s.price - s.paid))})`
+    });
+    closeModal('installmentModal');
+    saveDB();
+    viewReceiptModal(receiptId);
+  }
+}
+
+function renderSales() {
+  const q = document.getElementById('salesSearch').value.toLowerCase();
+  const tbody = document.getElementById('salesTableBody');
+  const list = db.sales.filter(s => [s.buyer, s.phone, s.property, s.docStatus].join(' ').toLowerCase().includes(q));
+
+  tbody.innerHTML = list.map(s => {
+    const bal = Math.max(0, s.price - s.paid);
+    return `
+      <tr>
+        <td><strong>${s.buyer}</strong><br><span style="color:var(--muted);font-size:0.75rem;">${s.phone}</span></td>
+        <td>${s.property}</td>
+        <td>${fmtNaira(s.price)}</td>
+        <td style="color:var(--success);font-weight:700;">${fmtNaira(s.paid)}</td>
+        <td style="color:${bal > 0 ? 'var(--danger)' : 'var(--muted)'};font-weight:700;">${fmtNaira(bal)}</td>
+        <td>${s.docStatus}</td>
+        <td>${bal > 0 ? `<button class="btn btn-primary btn-sm" onclick="addSaleInstallment('${s.id}')">+ Balance</button>` : '<span class="badge badge-paid">Settled</span>'}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="7">No land or property sales recorded yet.</td></tr>';
+}
+
+// ==================== RECEIPT & PAYMENT ACCOUNT MODULE ====================
+const RECEIPT_CATEGORIES = [
+  'Rent Collection',
+  'Land / Property Sale',
+  'Agency & Legal Fee',
+  'Service Charge & Security Levy',
+  'Inspection / Valuation Fee',
+  'Other Income'
+];
+const PAYMENT_CATEGORIES = [
+  'Landlord Rent Remittance',
+  'Property Maintenance / Repair',
+  'Survey / Title / Statutory Fee',
+  'Staff Salary & Allowance',
+  'Office Logistics & Utilities',
+  'Other Disbursement'
+];
+
+function openAccountEntryModal(flowType) {
+  document.getElementById('accFlowType').value = flowType;
+  const isRcp = flowType === 'RECEIPT';
+  document.getElementById('accModalTitle').textContent = isRcp ? '🧾 Issue Official Receipt (Money In)' : '💸 Record Payment Voucher (Money Out)';
+  document.getElementById('accPartyLabel').textContent = isRcp ? 'Received From (Payer Name) *' : 'Paid To (Payee / Landlord / Vendor) *';
+
+  const catSel = document.getElementById('accCategory');
+  const cats = isRcp ? RECEIPT_CATEGORIES : PAYMENT_CATEGORIES;
+  catSel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  const propSel = document.getElementById('accPropRef');
+  propSel.innerHTML = '<option value="">-- General / Not Tied to Specific Property --</option>' +
+    db.properties.map(p => `<option value="${p.id}">${p.title} (Owner: ${p.ownerName})</option>`).join('');
+
+  document.getElementById('accDate').value = todayStr();
+  document.getElementById('accParty').value = '';
+  document.getElementById('accAmount').value = '';
+  document.getElementById('accChannel').value = 'Bank Transfer';
+  document.getElementById('accNote').value = '';
+  openModal('accountEntryModal');
+}
+
+function saveAccountEntry(e) {
+  e.preventDefault();
+  const flow = document.getElementById('accFlowType').value;
+  const propId = document.getElementById('accPropRef').value;
+  const prop = db.properties.find(p => p.id === propId);
+
+  const entry = {
+    id: (flow === 'RECEIPT' ? 'RCP-' : 'PAY-') + Date.now().toString().slice(-6),
+    flow,
+    category: document.getElementById('accCategory').value,
+    party: document.getElementById('accParty').value.trim(),
+    propId: prop ? prop.id : '',
+    propTitle: prop ? prop.title : 'General Agency Account',
+    ownerName: prop ? prop.ownerName : 'Agency',
+    amount: Number(document.getElementById('accAmount').value),
+    channel: document.getElementById('accChannel').value,
+    date: document.getElementById('accDate').value,
+    note: document.getElementById('accNote').value.trim()
+  };
+  db.ledger.unshift(entry);
+  closeModal('accountEntryModal');
+  saveDB();
+  viewReceiptModal(entry.id);
+}
+
+function renderAccounts() {
+  const q = document.getElementById('accSearch').value.toLowerCase();
+  const typeF = document.getElementById('accTypeFilter').value;
+  const chanF = document.getElementById('accChannelFilter').value;
+
+  const totalIn = db.ledger.filter(x => x.flow === 'RECEIPT').reduce((s, x) => s + x.amount, 0);
+  const totalOut = db.ledger.filter(x => x.flow === 'PAYMENT').reduce((s, x) => s + x.amount, 0);
+  const netBal = totalIn - totalOut;
+
+  const byChannel = ch => {
+    const inc = db.ledger.filter(x => x.flow === 'RECEIPT' && x.channel === ch).reduce((s, x) => s + x.amount, 0);
+    const out = db.ledger.filter(x => x.flow === 'PAYMENT' && x.channel === ch).reduce((s, x) => s + x.amount, 0);
+    return inc - out;
+  };
+
+  document.getElementById('accountStatsGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="label">Total Receipts (Inflow)</div>
+      <div class="val" style="color:var(--success);">${fmtNaira(totalIn)}</div>
+      <div class="sub">${db.ledger.filter(x => x.flow === 'RECEIPT').length} Official Receipts</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Payments (Outflow)</div>
+      <div class="val" style="color:var(--danger);">${fmtNaira(totalOut)}</div>
+      <div class="sub">${db.ledger.filter(x => x.flow === 'PAYMENT').length} Payment Vouchers</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Net Account Balance</div>
+      <div class="val" style="color:var(--primary);">${fmtNaira(netBal)}</div>
+      <div class="sub">Cash + Bank + POS Net</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Channel Net Balances</div>
+      <div class="sub" style="margin-top:6px; line-height:1.5; color:var(--text);">
+        <strong>Bank:</strong> ${fmtNaira(byChannel('Bank Transfer'))}<br>
+        <strong>Cash:</strong> ${fmtNaira(byChannel('Cash'))} • <strong>POS:</strong> ${fmtNaira(byChannel('POS'))}
+      </div>
+    </div>
+  `;
+
+  const list = db.ledger.filter(x => {
+    const mType = typeF === 'ALL' || x.flow === typeF;
+    const mChan = chanF === 'ALL' || x.channel === chanF;
+    const mQ = [x.id, x.party, x.category, x.propTitle, x.note].join(' ').toLowerCase().includes(q);
+    return mType && mChan && mQ;
+  });
+
+  document.getElementById('accountsTableBody').innerHTML = list.map(x => `
+    <tr>
+      <td style="font-family:monospace; font-weight:700;">${x.id}</td>
+      <td>${x.date}</td>
+      <td><span class="badge ${x.flow === 'RECEIPT' ? 'badge-in' : 'badge-out'}">${x.flow === 'RECEIPT' ? 'RECEIPT IN' : 'PAYMENT OUT'}</span></td>
+      <td>${x.category}</td>
+      <td><strong>${x.party}</strong><br><span style="color:var(--muted);font-size:0.75rem;">${x.propTitle}</span></td>
+      <td>${x.channel}</td>
+      <td style="font-weight:700; color:${x.flow === 'RECEIPT' ? 'var(--success)' : 'var(--danger)'};">${x.flow === 'RECEIPT' ? '+' : '-'}${fmtNaira(x.amount)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="viewReceiptModal('${x.id}')">👁️ View / Print</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="8">No receipt or payment entries match your filter.</td></tr>';
+}
+
+// ==================== RECEIPT / VOUCHER VIEW & PRINT ENGINE ====================
+let currentViewingReceipt = null;
+
+function buildReceiptHTML(entry) {
+  const isRcp = entry.flow === 'RECEIPT';
+  return `
+    <div class="receipt-paper">
+      <div class="rcp-head">
+        <h2 style="font-size:1.18rem; margin-bottom:2px;">${db.branding.agencyName}</h2>
+        <div style="font-size:0.76rem; color:#475569;">${db.branding.tagline}</div>
+        <div style="font-size:0.74rem; color:#475569;">${db.branding.address || ''} • Tel: ${db.branding.phone}</div>
+        <div style="margin-top:8px; display:inline-block; padding:3px 12px; background:${isRcp ? '#0f766e' : '#b91c1c'}; color:#fff; font-weight:700; font-size:0.8rem; border-radius:4px;">
+          ${isRcp ? 'OFFICIAL PAYMENT RECEIPT' : 'OFFICIAL PAYMENT VOUCHER'}
+        </div>
+      </div>
+
+      <div class="rcp-row"><span><strong>Voucher / Receipt No:</strong></span><span style="font-family:monospace;font-weight:700;">${entry.id}</span></div>
+      <div class="rcp-row"><span><strong>Transaction Date:</strong></span><span>${entry.date}</span></div>
+      <div class="rcp-row"><span><strong>${isRcp ? 'Received From:' : 'Paid To:'}</strong></span><span><strong>${entry.party}</strong></span></div>
+      <div class="rcp-row"><span><strong>Account Category:</strong></span><span>${entry.category}</span></div>
+      <div class="rcp-row"><span><strong>Property / Unit:</strong></span><span>${entry.propTitle}</span></div>
+      <div class="rcp-row"><span><strong>Payment Channel:</strong></span><span>${entry.channel}</span></div>
+      <div class="rcp-row"><span><strong>Narration:</strong></span><span>${entry.note}</span></div>
+
+      <div class="rcp-total">
+        ${isRcp ? 'AMOUNT RECEIVED' : 'AMOUNT DISBURSED'}: ${fmtNaira(entry.amount)}
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:24px; font-size:0.75rem; color:#475569;">
+        <div style="border-top:1px solid #64748b; padding-top:4px; width:44%; text-align:center;">Authorized Signatory</div>
+        <div style="border-top:1px solid #64748b; padding-top:4px; width:44%; text-align:center;">${isRcp ? 'Payer Signature' : 'Payee Signature'}</div>
+      </div>
+      <div style="text-align:center; font-size:0.68rem; color:#64748b; margin-top:14px;">
+        Generated Offline via LarEstate Pro • Valid Official Record
+      </div>
+    </div>
+  `;
+}
+
+function viewReceiptModal(entryId) {
+  const entry = db.ledger.find(x => x.id === entryId);
+  if (!entry) return;
+  currentViewingReceipt = entry;
+  document.getElementById('rcpModalHeading').textContent = entry.flow === 'RECEIPT'
+    ? `Official Receipt (${entry.id})`
+    : `Payment Voucher (${entry.id})`;
+  document.getElementById('receiptPreviewBody').innerHTML = buildReceiptHTML(entry);
+  openModal('receiptViewModal');
+}
+
+function triggerReceiptPrint() {
+  if (!currentViewingReceipt) return;
+  const printArea = document.getElementById('receiptPrintArea');
+  printArea.innerHTML = `<div style="max-width:520px; margin:0 auto;">${buildReceiptHTML(currentViewingReceipt)}</div>`;
+  printArea.style.display = 'block';
+  document.body.classList.add('printing-receipt');
+  window.print();
+  document.body.classList.remove('printing-receipt');
+  printArea.style.display = 'none';
+}
+
+function shareReceiptWhatsApp() {
+  if (!currentViewingReceipt) return;
+  const e = currentViewingReceipt;
+  const text = `*${db.branding.agencyName.toUpperCase()}*\n${e.flow === 'RECEIPT' ? 'OFFICIAL RECEIPT' : 'PAYMENT VOUCHER'}: *${e.id}*\nDate: ${e.date}\n${e.flow === 'RECEIPT' ? 'Received From' : 'Paid To'}: ${e.party}\nProperty: ${e.propTitle}\nCategory: ${e.category}\nChannel: ${e.channel}\n*Amount: ${fmtNaira(e.amount)}*\nNote: ${e.note}`;
+  copyTextFallback(text, `Voucher ${e.id} summary copied for sharing.`);
+}
+
+// ==================== COMPREHENSIVE REPORTS MODULE ====================
+let activeReportKey = 'RENT_ROLL';
+let currentReportRows = [];
+let currentReportHeaders = [];
+
+function selectReport(key, pillEl) {
+  activeReportKey = key;
+  document.querySelectorAll('#reportPills .pill').forEach(p => p.classList.remove('active'));
+  if (pillEl) pillEl.classList.add('active');
+  renderActiveReport();
+}
+
+function renderActiveReport() {
+  const headEl = document.getElementById('reportTableHead');
+  const bodyEl = document.getElementById('reportTableBody');
+  const headingEl = document.getElementById('reportHeading');
+  const subEl = document.getElementById('reportSubheading');
+  const bannerEl = document.getElementById('reportSummaryBanner');
+
+  subEl.textContent = `${db.branding.agencyName} • Printed on ${todayStr()} • Offline Management Report`;
+
+  if (activeReportKey === 'RENT_ROLL') {
+    headingEl.textContent = '1. Rent Roll & Property Occupancy Report';
+    const rentProps = db.properties.filter(p => p.type === 'RENT');
+    let occupied = 0, totalRentRoll = 0;
+
+    currentReportHeaders = ['Property / Unit', 'Landlord / Owner', 'Location & GIS', 'Current Tenant', 'Annual/Cycle Rent', 'Next Due', 'Occupancy'];
+    currentReportRows = rentProps.map(p => {
+      const t = db.tenants.find(x => x.propId === p.id);
+      if (t) { occupied++; totalRentRoll += t.rent; }
+      else totalRentRoll += p.price;
+      return [
+        p.title,
+        `${p.ownerName} (${p.ownerPhone || '-'})`,
+        `${p.address} | GIS: ${p.gis || 'N/A'}`,
+        t ? `${t.name} (${t.phone})` : '— VACANT —',
+        fmtNaira(t ? t.rent : p.price),
+        t ? t.dueDate : '-',
+        t ? 'Occupied' : 'Vacant'
+      ];
+    });
+
+    bannerEl.innerHTML = `<strong>Total Managed Rental Units:</strong> ${rentProps.length} &nbsp;|&nbsp; <strong>Occupied:</strong> ${occupied} &nbsp;|&nbsp; <strong>Vacant:</strong> ${rentProps.length - occupied} &nbsp;|&nbsp; <strong>Total Annual Portfolio Rent Value:</strong> ${fmtNaira(totalRentRoll)}`;
+  }
+
+  else if (activeReportKey === 'ARREARS') {
+    headingEl.textContent = '2. Rent Dues & Arrears Aging Report';
+    let overdueAmt = 0, dueSoonAmt = 0, currentAmt = 0;
+
+    currentReportHeaders = ['Tenant Name', 'Phone', 'Apartment', 'Landlord', 'Rent Due (₦)', 'Due Date', 'Aging Status'];
+    currentReportRows = [...db.tenants].sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)).map(t => {
+      const p = db.properties.find(x => x.id === t.propId) || { title: 'Unassigned', ownerName: 'N/A' };
+      const diff = daysBetween(t.dueDate);
+      let status = `Active (${diff} days left)`;
+      if (diff < 0) { status = `OVERDUE (${Math.abs(diff)} days)`; overdueAmt += t.rent; }
+      else if (diff <= 30) { status = `DUE SOON (${diff} days)`; dueSoonAmt += t.rent; }
+      else { currentAmt += t.rent; }
+
+      return [t.name, t.phone, p.title, p.ownerName, fmtNaira(t.rent), t.dueDate, status];
+    });
+
+    bannerEl.innerHTML = `<strong style="color:var(--danger);">Overdue Arrears:</strong> ${fmtNaira(overdueAmt)} &nbsp;|&nbsp; <strong style="color:var(--warning);">Due Within 30 Days:</strong> ${fmtNaira(dueSoonAmt)} &nbsp;|&nbsp; <strong style="color:var(--success);">Active / Not Yet Due:</strong> ${fmtNaira(currentAmt)}`;
+  }
+
+  else if (activeReportKey === 'LANDLORD_STMT') {
+    headingEl.textContent = '3. Landlord Remittance & Agency Commission Statement';
+    const owners = [...new Set(db.properties.map(p => p.ownerName))];
+    let grandCollected = 0, grandComm = 0, grandRemitted = 0;
+
+    currentReportHeaders = ['Landlord / Owner Name', 'Properties Managed', 'Gross Rent Collected', 'Est. Agency Fee', 'Remitted to Landlord', 'Net Unremitted Balance'];
+    currentReportRows = owners.map(owner => {
+      const ownerProps = db.properties.filter(p => p.ownerName === owner);
+      const avgCommRate = ownerProps.length ? ownerProps[0].commission : 10;
+      const collected = db.ledger
+        .filter(l => l.flow === 'RECEIPT' && l.ownerName === owner && l.category === 'Rent Collection')
+        .reduce((s, l) => s + l.amount, 0);
+      const remitted = db.ledger
+        .filter(l => l.flow === 'PAYMENT' && (l.ownerName === owner || l.party === owner) && l.category === 'Landlord Rent Remittance')
+        .reduce((s, l) => s + l.amount, 0);
+      const repairs = db.ledger
+        .filter(l => l.flow === 'PAYMENT' && l.ownerName === owner && l.category === 'Property Maintenance / Repair')
+        .reduce((s, l) => s + l.amount, 0);
+
+      const estComm = Math.round(collected * (avgCommRate / 100));
+      const balancePayable = Math.max(0, collected - estComm - remitted - repairs);
+
+      grandCollected += collected;
+      grandComm += estComm;
+      grandRemitted += remitted;
+
+      return [
+        owner,
+        ownerProps.map(x => x.title).join('; '),
+        fmtNaira(collected),
+        `${fmtNaira(estComm)} (${avgCommRate}%)`,
+        `${fmtNaira(remitted)} (+${fmtNaira(repairs)} Maint.)`,
+        fmtNaira(balancePayable)
+      ];
+    });
+
+    bannerEl.innerHTML = `<strong>Total Landlord Rent Collected:</strong> ${fmtNaira(grandCollected)} &nbsp;|&nbsp; <strong>Total Agency Commission Earned:</strong> ${fmtNaira(grandComm)} &nbsp;|&nbsp; <strong>Total Remitted to Landlords:</strong> ${fmtNaira(grandRemitted)}`;
+  }
+
+  else if (activeReportKey === 'SALES_LEDGER') {
+    headingEl.textContent = '4. Land & Property Sales Ledger Report';
+    const totalAgreed = db.sales.reduce((s, x) => s + x.price, 0);
+    const totalPaid = db.sales.reduce((s, x) => s + x.paid, 0);
+
+    currentReportHeaders = ['Buyer Name & Contact', 'Land / Property & GIS', 'Agreed Price', 'Amount Paid', 'Outstanding Balance', 'Title / Allocation Status'];
+    currentReportRows = db.sales.map(s => [
+      `${s.buyer} (${s.phone})`,
+      s.property,
+      fmtNaira(s.price),
+      fmtNaira(s.paid),
+      fmtNaira(Math.max(0, s.price - s.paid)),
+      s.docStatus
+    ]);
+
+    bannerEl.innerHTML = `<strong>Total Plots/Properties Sold:</strong> ${db.sales.length} &nbsp;|&nbsp; <strong>Total Contract Value:</strong> ${fmtNaira(totalAgreed)} &nbsp;|&nbsp; <strong>Total Collected:</strong> ${fmtNaira(totalPaid)} &nbsp;|&nbsp; <strong>Receivable Balance:</strong> ${fmtNaira(totalAgreed - totalPaid)}`;
+  }
+
+  else if (activeReportKey === 'CASHBOOK') {
+    headingEl.textContent = '5. Receipt & Payment Account Cashbook Report';
+    const totalIn = db.ledger.filter(x => x.flow === 'RECEIPT').reduce((s, x) => s + x.amount, 0);
+    const totalOut = db.ledger.filter(x => x.flow === 'PAYMENT').reduce((s, x) => s + x.amount, 0);
+
+    currentReportHeaders = ['Voucher #', 'Date', 'Type', 'Category', 'Payer / Payee', 'Channel', 'Receipt (In)', 'Payment (Out)'];
+    currentReportRows = db.ledger.map(x => [
+      x.id,
+      x.date,
+      x.flow,
+      x.category,
+      `${x.party} (${x.propTitle})`,
+      x.channel,
+      x.flow === 'RECEIPT' ? fmtNaira(x.amount) : '-',
+      x.flow === 'PAYMENT' ? fmtNaira(x.amount) : '-'
+    ]);
+
+    bannerEl.innerHTML = `<strong>Total Receipts (In):</strong> ${fmtNaira(totalIn)} &nbsp;|&nbsp; <strong>Total Payments (Out):</strong> ${fmtNaira(totalOut)} &nbsp;|&nbsp; <strong>Net Cashbook Balance:</strong> ${fmtNaira(totalIn - totalOut)}`;
+  }
+
+  headEl.innerHTML = `<tr>${currentReportHeaders.map(h => `<th>${h}</th>`).join('')}</tr>`;
+  bodyEl.innerHTML = currentReportRows.length
+    ? currentReportRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${currentReportHeaders.length}">No records available for this report.</td></tr>`;
+}
+
+function printActiveReport() {
+  document.body.classList.add('printing-report');
+  window.print();
+  document.body.classList.remove('printing-report');
+}
+
+function exportCurrentReportCSV() {
+  const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [currentReportHeaders.map(esc).join(',')];
+  currentReportRows.forEach(r => lines.push(r.map(esc).join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `LarEstate_${activeReportKey}_${todayStr()}.csv`;
+  a.click();
+  showNotice(`Exported ${activeReportKey} CSV report.`);
+}
+
+// ==================== DASHBOARD & SETTINGS ====================
+function renderDashboard() {
+  const rentProps = db.properties.filter(p => p.type === 'RENT').length;
+  const saleProps = db.properties.filter(p => p.type === 'SALE').length;
+  const overdueCount = db.tenants.filter(t => daysBetween(t.dueDate) < 0).length;
+  const dueSoonCount = db.tenants.filter(t => { const d = daysBetween(t.dueDate); return d >= 0 && d <= 30; }).length;
+  const totalIn = db.ledger.filter(x => x.flow === 'RECEIPT').reduce((acc, x) => acc + x.amount, 0);
+  const totalOut = db.ledger.filter(x => x.flow === 'PAYMENT').reduce((acc, x) => acc + x.amount, 0);
+
+  document.getElementById('dashboardStats').innerHTML = `
+    <div class="stat-card">
+      <div class="label">Managed Portfolio</div>
+      <div class="val">${db.properties.length}</div>
+      <div class="sub">${rentProps} Rentals • ${saleProps} For Sale</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active Tenants</div>
+      <div class="val">${db.tenants.length}</div>
+      <div class="sub">${overdueCount} Overdue • ${dueSoonCount} Due ≤30d</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Receipts (In)</div>
+      <div class="val" style="font-size:1.15rem; color:var(--success);">${fmtNaira(totalIn)}</div>
+      <div class="sub">Payments Out: ${fmtNaira(totalOut)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Net Account Balance</div>
+      <div class="val" style="font-size:1.15rem; color:var(--primary);">${fmtNaira(totalIn - totalOut)}</div>
+      <div class="sub">Cash, Bank &amp; POS Combined</div>
+    </div>
+  `;
+
+  const urgent = db.tenants.filter(t => daysBetween(t.dueDate) <= 30).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
+  document.getElementById('dashboardReminders').innerHTML = urgent.length ? urgent.map(t => {
+    const prop = db.properties.find(p => p.id === t.propId) || { title: 'Property' };
+    const diff = daysBetween(t.dueDate);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); gap:8px; flex-wrap:wrap;">
+        <div>
+          <strong>${t.name}</strong> — ${prop.title} (${fmtNaira(t.rent)})<br>
+          <span style="font-size:0.78rem; color:${diff < 0 ? 'var(--danger)' : 'var(--warning)'}; font-weight:600;">
+            ${diff < 0 ? `OVERDUE by ${Math.abs(diff)} days (${t.dueDate})` : `Due in ${diff} days (${t.dueDate})`}
+          </span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-success btn-sm" onclick="sendReminder('${t.id}')">📲 Remind</button>
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${t.id}')">₦ Collect</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<p style="font-size:0.84rem; color:var(--muted);">All tenants are up to date. No rent overdue or due within 30 days.</p>';
+
+  document.getElementById('recentPaymentsBody').innerHTML = db.ledger.slice(0, 6).map(x => `
+    <tr>
+      <td style="font-family:monospace;font-weight:700;">${x.id}</td>
+      <td>${x.date}</td>
+      <td><span class="badge ${x.flow === 'RECEIPT' ? 'badge-in' : 'badge-out'}">${x.flow}</span></td>
+      <td><strong>${x.party}</strong> — ${x.category}</td>
+      <td>${x.channel}</td>
+      <td style="font-weight:700; color:${x.flow === 'RECEIPT' ? 'var(--success)' : 'var(--danger)'};">${fmtNaira(x.amount)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="viewReceiptModal('${x.id}')">👁️ View/Print</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="7">No vouchers recorded yet.</td></tr>';
+}
+
+function applyBrandingUI() {
+  document.getElementById('headerBrandName').textContent = db.branding.agencyName;
+  document.getElementById('headerTagline').textContent = db.branding.tagline;
+  document.documentElement.style.setProperty('--primary', db.branding.color || '#0f766e');
+  document.getElementById('cfgAgencyName').value = db.branding.agencyName;
+  document.getElementById('cfgTagline').value = db.branding.tagline;
+  document.getElementById('cfgPhone').value = db.branding.phone;
+  document.getElementById('cfgAddress').value = db.branding.address || '';
+  document.getElementById('cfgColor').value = db.branding.color || '#0f766e';
+}
+
+function saveBranding() {
+  db.branding.agencyName = document.getElementById('cfgAgencyName').value.trim() || 'LarEstate Pro';
+  db.branding.tagline = document.getElementById('cfgTagline').value.trim();
+  db.branding.phone = document.getElementById('cfgPhone').value.trim();
+  db.branding.address = document.getElementById('cfgAddress').value.trim();
+  db.branding.color = document.getElementById('cfgColor').value;
+  saveDB();
+  showNotice('Agency branding updated.');
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `LarEstate_Backup_${todayStr()}.json`;
+  a.click();
+  showNotice('Offline JSON backup downloaded.');
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed.properties && parsed.tenants) {
+        db = parsed;
+        if (!db.ledger) db.ledger = [];
+        saveDB();
+        showNotice('Offline backup restored successfully.');
+      } else {
+        showNotice('Invalid backup file structure.');
+      }
+    } catch {
+      showNotice('Error reading JSON backup file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearDemoData() {
+  db.properties = [];
+  db.tenants = [];
+  db.ledger = [];
+  db.sales = [];
+  saveDB();
+  showNotice('Demo records cleared. You can now add fresh records.');
+}
+
+function renderAll() {
+  applyBrandingUI();
+  renderDashboard();
+  renderProperties();
+  renderTenants();
+  renderDues();
+  renderSales();
+  renderAccounts();
+  renderActiveReport();
+  checkLicenseStatus();
+}
+
+// Boot
+renderAll();
+</script>
+</body>
+</html>
